@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>«Summer», звук из формул</title>
+<title>Summer — Джо Хисаиси</title>
 <style>
   * { box-sizing: border-box; }
   html, body {
@@ -60,15 +60,83 @@
 (() => {
   'use strict';
 
-  // ================= ГРАФ =================
+  // ================= ОБЩИЕ ДАННЫЕ =================
+  const NOTE_OFFSET = { C:0,'C#':1,D:2,'D#':3,E:4,F:5,'F#':6,G:7,'G#':8,A:9,'A#':10,B:11 };
+  function freq(name) {
+    const m = name.match(/^([A-G]#?)(\d)$/);
+    if (!m) return 0;
+    const midi = NOTE_OFFSET[m[1]] + (parseInt(m[2], 10) + 1) * 12;
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+
+  const BPM = 90;
+  const BEAT = 60 / BPM;
+  const BAR_DUR = BEAT * 4;
+  const STEP_DUR = BAR_DUR / 16;
+
+  const LH_BARS = [
+    ['B2','F#3','B3','F#3','G2','D3','G3','D3'],
+    ['A2','E3','A3','E3','D3','A3','D4','A3'],
+    ['B2','F#3','B3','F#3','G2','D3','G3','D3'],
+    ['A2','E3','A3','E3','D3','A3','D4','A3'],
+    ['B2','F#3','B3','F#3','G2','D3','G3','D3'],
+    ['A2','E3','A3','E3','D3','A3','D4','A3'],
+    ['B2','F#3','B3','F#3','G2','D3','G3','D3'],
+    ['A2','E3','A3','E3','D3','A3','D4','A3'],
+    ['A2','E3','A3','E3','G2','D3','G3','D3'],
+    ['F#2','C#3','F#3','C#3','B2','F#3','B3','F#3'],
+    ['E2','B2','E3','B2','G2','D3','G3','D3'],
+    ['A2','E3','A3','E3','A2','E3','A3','E3'],
+    ['B2','F#3','B3','F#3','G2','D3','G3','D3'],
+    ['A2','E3','A3','E3','D3','A3','D4','A3'],
+    ['B2','F#3','B3','F#3','G2','D3','G3','D3'],
+    ['A2','E3','A3','E3','D3','A3','D4','A3'],
+    ['A2','E3','A3','E3','G2','D3','G3','D3'],
+    ['F#2','C#3','F#3','C#3','B2','F#3','B3','F#3'],
+    ['E2','B2','E3','B2']
+  ];
+
+  const RH_BARS = [
+    [{ step: 0, dur: 4, notes: ['D5'] }],
+    [],
+    [],
+    [{ step: 12, dur: 1, notes: ['A4'] }, { step: 13, dur: 1, notes: ['D5'] }, { step: 14, dur: 1, notes: ['E5'] }, { step: 15, dur: 1, notes: ['F#5'] }],
+    [{ step: 0, dur: 2, notes: ['E5'] }, { step: 2, dur: 1, notes: ['D5'] }, { step: 3, dur: 9, notes: ['D5'] }, { step: 12, dur: 1, notes: ['A4'] }, { step: 13, dur: 1, notes: ['D5'] }, { step: 14, dur: 1, notes: ['E5'] }, { step: 15, dur: 1, notes: ['F#5'] }],
+    [{ step: 0, dur: 2, notes: ['E5'] }, { step: 2, dur: 1, notes: ['D5'] }, { step: 3, dur: 1, notes: ['E5'] }, { step: 5, dur: 2, notes: ['F#5'] }, { step: 7, dur: 5, notes: ['F#5'] }, { step: 12, dur: 1, notes: ['A4'] }, { step: 13, dur: 1, notes: ['D5'] }, { step: 14, dur: 1, notes: ['E5'] }, { step: 15, dur: 1, notes: ['F#5'] }],
+    [{ step: 0, dur: 2, notes: ['E5'] }, { step: 2, dur: 1, notes: ['D5'] }, { step: 3, dur: 5, notes: ['D5'] }, { step: 12, dur: 1, notes: ['A4'] }, { step: 13, dur: 1, notes: ['D5'] }, { step: 14, dur: 1, notes: ['E5'] }, { step: 15, dur: 1, notes: ['F#5'] }],
+    [{ step: 0, dur: 2, notes: ['E5'] }, { step: 2, dur: 1, notes: ['D5'] }, { step: 3, dur: 1, notes: ['E5'] }, { step: 5, dur: 2, notes: ['A5'] }, { step: 7, dur: 3, notes: ['F#5'] }, { step: 12, dur: 2, notes: ['F#4', 'F#5'] }, { step: 14, dur: 2, notes: ['G4', 'G5'] }],
+    [{ step: 0, dur: 2, notes: ['A4', 'C#5', 'E5', 'A5'] }, { step: 2, dur: 1, notes: ['A4', 'C#5', 'E5', 'A5'] }, { step: 3, dur: 3, notes: ['A4', 'C#5', 'E5', 'A5'] }, { step: 6, dur: 2, notes: ['A4', 'C#5', 'E5', 'A5'] }, { step: 8, dur: 2, notes: ['B4', 'A5'] }, { step: 10, dur: 1, notes: ['B4', 'F#5'] }, { step: 11, dur: 3, notes: ['B4', 'D5'] }, { step: 14, dur: 1, notes: ['B4', 'F#5'] }, { step: 15, dur: 1, notes: ['G5'] }],
+    [{ step: 0, dur: 2, notes: ['A4', 'C#5', 'E5', 'A5'] }, { step: 2, dur: 1, notes: ['A4', 'C#5', 'E5', 'A5'] }, { step: 3, dur: 3, notes: ['A4', 'C#5', 'E5', 'A5'] }, { step: 6, dur: 2, notes: ['A4', 'C#5', 'E5', 'A5'] }, { step: 8, dur: 2, notes: ['A4', 'A5'] }, { step: 10, dur: 1, notes: ['A4', 'F#5'] }, { step: 11, dur: 3, notes: ['A4', 'D5'] }, { step: 14, dur: 1, notes: ['A4', 'D5'] }, { step: 15, dur: 1, notes: ['E5'] }],
+    [{ step: 0, dur: 2, notes: ['G#4', 'D5', 'F#5'] }, { step: 2, dur: 1, notes: ['G#4', 'D5', 'F#5'] }, { step: 3, dur: 3, notes: ['G#4', 'D5', 'F#5'] }, { step: 6, dur: 2, notes: ['G#4', 'D5', 'F#5'] }, { step: 8, dur: 2, notes: ['B4', 'D5', 'F#5'] }, { step: 10, dur: 2, notes: ['B5'] }, { step: 12, dur: 2, notes: ['E5', 'F#5', 'E5'], triplet: true }, { step: 14, dur: 2, notes: ['D5'] }],
+    [{ step: 0, dur: 4, notes: ['A4', 'E5'] }, { step: 4, dur: 2, notes: ['G4', 'B4', 'E5'] }, { step: 6, dur: 1, notes: ['G4', 'B4', 'E5'] }, { step: 7, dur: 1, notes: ['G4', 'B4', 'E5'] }, { step: 8, dur: 2, notes: ['G4', 'B4', 'E5'] }, { step: 10, dur: 2, notes: ['C#5'] }, { step: 12, dur: 1, notes: ['A4'] }, { step: 13, dur: 1, notes: ['D5'] }, { step: 14, dur: 1, notes: ['E5'] }, { step: 15, dur: 1, notes: ['F#5'] }]
+  ];
+  for (let i = 4; i <= 9; i++) RH_BARS.push(RH_BARS[i]);
+  RH_BARS.push([
+    { step: 0, dur: 2, notes: ['G#4', 'D5', 'F#5'] },
+    { step: 2, dur: 1, notes: ['G#4', 'D5', 'F#5'] },
+    { step: 3, dur: 3, notes: ['G#4', 'D5', 'F#5'] },
+    { step: 6, dur: 2, notes: ['G#4', 'D5', 'F#5'] },
+    { step: 8, dur: 4, notes: ['G4', 'C#5', 'F#5'] },
+    { step: 12, dur: 2, notes: ['E5', 'F#5', 'E5'], triplet: true },
+    { step: 14, dur: 1, notes: ['D5'] },
+    { step: 15, dur: 1, notes: ['B4'] }
+  ]);
+
+  // ================= ОНЛАЙН-ЗВУК (Web Audio) =================
+  const BASS_VOL = 0.33;
+  const RH_VOL = 0.18;
+
+  let audioCtx = null, onlineGraph = null;
+  let isPlaying = false, timerId = null, nextBarTime = 0, currentBar = 0, sessionId = 0;
+
   function buildGraph(ctx) {
     const masterGain = ctx.createGain();
-    masterGain.gain.value = 0.85;
+    masterGain.gain.value = 0.78; // суммарный пик < 1.0, без клиппинга
 
     const limiter = ctx.createDynamicsCompressor();
-    limiter.threshold.value = -4;
-    limiter.knee.value = 8;
-    limiter.ratio.value = 4;
+    limiter.threshold.value = -1;
+    limiter.knee.value = 4;
+    limiter.ratio.value = 2.5;
     limiter.attack.value = 0.004;
     limiter.release.value = 0.14;
 
@@ -107,19 +175,9 @@
     limiter.connect(masterGain);
     masterGain.connect(ctx.destination);
 
-    return { ctx, masterGain, limiter, sessionGain, dryGain, delaySend, delayNode, delayFilter, delayFeedback, wetGain };
+    return { ctx, masterGain, limiter, sessionGain, dryGain, delaySend };
   }
 
-  // ================= ЧАСТОТЫ =================
-  const NOTE_OFFSET = { C:0,'C#':1,D:2,'D#':3,E:4,F:5,'F#':6,G:7,'G#':8,A:9,'A#':10,B:11 };
-  function freq(name) {
-    const m = name.match(/^([A-G]#?)(\d)$/);
-    if (!m) return 0;
-    const midi = NOTE_OFFSET[m[1]] + (parseInt(m[2], 10) + 1) * 12;
-    return 440 * Math.pow(2, (midi - 69) / 12);
-  }
-
-  // ================= ИНСТРУМЕНТЫ =================
   function playBass(graph, f, t, durSec, vol) {
     if (!f) return;
     const ctx = graph.ctx;
@@ -128,28 +186,24 @@
     const sustainEnd = Math.max(t + attack + 0.005, t + durSec - release);
     const end = t + durSec;
 
-    const o1 = ctx.createOscillator();
-    const o2 = ctx.createOscillator();
-    const o3 = ctx.createOscillator();
-    const g1 = ctx.createGain(); const g2 = ctx.createGain(); const g3 = ctx.createGain();
+    const o1 = ctx.createOscillator(), o2 = ctx.createOscillator();
+    const g1 = ctx.createGain(), g2 = ctx.createGain();
     const env = ctx.createGain();
 
     o1.type = 'sine'; o1.frequency.value = f; g1.gain.value = 1.0;
-    o2.type = 'sine'; o2.frequency.value = f * 2; g2.gain.value = 0.15;
-    o3.type = 'sine'; o3.frequency.value = f * 3; g3.gain.value = 0.05;
+    o2.type = 'sine'; o2.frequency.value = f * 2; g2.gain.value = 0.14;
 
     env.gain.setValueAtTime(0, t);
     env.gain.linearRampToValueAtTime(vol, t + attack);
-    env.gain.linearRampToValueAtTime(vol * 0.9, sustainEnd);
+    env.gain.linearRampToValueAtTime(vol * 0.92, sustainEnd);
     env.gain.linearRampToValueAtTime(0, end);
 
     o1.connect(g1); g1.connect(env);
     o2.connect(g2); g2.connect(env);
-    o3.connect(g3); g3.connect(env);
     env.connect(graph.dryGain);
 
-    o1.start(t); o2.start(t); o3.start(t);
-    o1.stop(end + 0.02); o2.stop(end + 0.02); o3.stop(end + 0.02);
+    o1.start(t); o2.start(t);
+    o1.stop(end + 0.02); o2.stop(end + 0.02);
   }
 
   function playRHNote(graph, f, t, durSec, vol) {
@@ -160,28 +214,30 @@
     const sustainEnd = Math.max(t + attack + 0.005, t + durSec - release);
     const end = t + durSec;
 
-    const o1 = ctx.createOscillator();
-    o1.type = 'triangle'; o1.frequency.value = f;
-    const o2 = ctx.createOscillator();
-    o2.type = 'sine'; o2.frequency.value = f * 2; const g2 = ctx.createGain(); g2.gain.value = 0.14;
-    const o3 = ctx.createOscillator();
-    o3.type = 'sawtooth'; o3.frequency.value = f * 1.001; const g3 = ctx.createGain(); g3.gain.value = 0.045;
-
+    const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), o3 = ctx.createOscillator();
+    const g2 = ctx.createGain(), g3 = ctx.createGain();
     const flt = ctx.createBiquadFilter();
+    const env = ctx.createGain();
+
+    o1.type = 'triangle'; o1.frequency.value = f;
+    o2.type = 'sine'; o2.frequency.value = f * 2; g2.gain.value = 0.14;
+    o3.type = 'sawtooth'; o3.frequency.value = f * 1.001; g3.gain.value = 0.035;
+
     flt.type = 'lowpass';
-    const cutoffOpen = Math.min(4800, f * 6.5 + 1400);
+    const cutoffOpen = Math.min(4200, f * 6 + 1300);
     const cutoffEnd = Math.max(650, f * 2.4);
     flt.frequency.setValueAtTime(cutoffOpen, t);
     flt.frequency.exponentialRampToValueAtTime(cutoffEnd, end);
     flt.Q.value = 0.6;
 
-    const env = ctx.createGain();
     env.gain.setValueAtTime(0, t);
     env.gain.linearRampToValueAtTime(vol, t + attack);
     env.gain.setValueAtTime(vol, sustainEnd);
     env.gain.linearRampToValueAtTime(0, end);
 
-    o1.connect(flt); o3.connect(g3); g3.connect(flt); flt.connect(env);
+    o1.connect(flt);
+    o3.connect(g3); g3.connect(flt);
+    flt.connect(env);
     o2.connect(g2); g2.connect(env);
     env.connect(graph.dryGain);
     env.connect(graph.delaySend);
@@ -190,51 +246,261 @@
     o1.stop(end + 0.02); o2.stop(end + 0.02); o3.stop(end + 0.02);
   }
 
-  function playChord(graph, notes, t, durSec, vol) {
-    notes.forEach((note, idx) => {
-      const strum = idx * 0.004;
-      playRHNote(graph, freq(note), t + strum, Math.max(0.06, durSec - strum), vol);
-    });
+  function scheduleBarOnline(graph, barIdx, t0) {
+    const lh = LH_BARS[barIdx];
+    if (barIdx === 18) {
+      for (let i = 0; i < 4; i++) playBass(graph, freq(lh[i]), t0 + i * 2 * STEP_DUR, 2 * STEP_DUR, BASS_VOL);
+      playBass(graph, freq('A3'), t0 + 8 * STEP_DUR, 8 * STEP_DUR, BASS_VOL * 0.95);
+    } else {
+      for (let i = 0; i < 8; i++) playBass(graph, freq(lh[i]), t0 + i * 2 * STEP_DUR, 2 * STEP_DUR, BASS_VOL);
+    }
+
+    const rh = RH_BARS[barIdx];
+    for (const ev of rh) {
+      const start = t0 + ev.step * STEP_DUR;
+      if (ev.triplet && ev.notes.length === 3) {
+        const sub = (2 * STEP_DUR) / 3;
+        ev.notes.forEach((n, idx) => playRHNote(graph, freq(n), start + idx * sub, sub * 0.92, RH_VOL));
+      } else if (ev.notes.length > 1) {
+        ev.notes.forEach((n, idx) => {
+          const strum = idx * 0.004;
+          playRHNote(graph, freq(n), start + strum, Math.max(0.06, ev.dur * STEP_DUR - strum), RH_VOL);
+        });
+      } else {
+        playRHNote(graph, freq(ev.notes[0]), start, ev.dur * STEP_DUR, RH_VOL);
+      }
+    }
   }
 
-  // ================= ПАРТИТУРА (19 ТАКТОВ) =================
-  const BPM = 90;
-  const BEAT = 60 / BPM;
-  const BAR_DUR = BEAT * 4;
-  const STEP_DUR = BAR_DUR / 16;
+  function initAudio() {
+    if (audioCtx) return;
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    onlineGraph = buildGraph(audioCtx);
+  }
 
-  const LH_BARS = [
-    ['B2','F#3','B3','F#3','G2','D3','G3','D3'],
-    ['A2','E3','A3','E3','D3','A3','D4','A3'],
-    ['B2','F#3','B3','F#3','G2','D3','G3','D3'],
-    ['A2','E3','A3','E3','D3','A3','D4','A3'],
-    ['B2','F#3','B3','F#3','G2','D3','G3','D3'],
-    ['A2','E3','A3','E3','D3','A3','D4','A3'],
-    ['B2','F#3','B3','F#3','G2','D3','G3','D3'],
-    ['A2','E3','A3','E3','D3','A3','D4','A3'],
-    ['A2','E3','A3','E3','G2','D3','G3','D3'],
-    ['F#2','C#3','F#3','C#3','B2','F#3','B3','F#3'],
-    ['E2','B2','E3','B2','G2','D3','G3','D3'],
-    ['A2','E3','A3','E3','A2','E3','A3','E3'],
-    ['B2','F#3','B3','F#3','G2','D3','G3','D3'],
-    ['A2','E3','A3','E3','D3','A3','D4','A3'],
-    ['B2','F#3','B3','F#3','G2','D3','G3','D3'],
-    ['A2','E3','A3','E3','D3','A3','D4','A3'],
-    ['A2','E3','A3','E3','G2','D3','G3','D3'],
-    ['F#2','C#3','F#3','C#3','B2','F#3','B3','F#3'],
-    ['E2','B2','E3','B2']
-  ];
+  function scheduler(mySession) {
+    if (!isPlaying || mySession !== sessionId) return;
+    const lookAhead = 0.22;
+    while (nextBarTime < audioCtx.currentTime + lookAhead) {
+      scheduleBarOnline(onlineGraph, currentBar, nextBarTime);
+      nextBarTime += BAR_DUR;
+      currentBar = (currentBar + 1) % 19;
+    }
+    timerId = setTimeout(() => scheduler(mySession), 40);
+  }
 
-  const RH_BARS = [
-    [{ step: 0, dur: 4, notes: ['D5'] }],
-    [],
-    [],
-    [{ step: 12, dur: 1, notes: ['A4'] }, { step: 13, dur: 1, notes: ['D5'] }, { step: 14, dur: 1, notes: ['E5'] }, { step: 15, dur: 1, notes: ['F#5'] }],
-    [{ step: 0, dur: 2, notes: ['E5'] }, { step: 2, dur: 1, notes: ['D5'] }, { step: 3, dur: 9, notes: ['D5'] }, { step: 12, dur: 1, notes: ['A4'] }, { step: 13, dur: 1, notes: ['D5'] }, { step: 14, dur: 1, notes: ['E5'] }, { step: 15, dur: 1, notes: ['F#5'] }],
-    [{ step: 0, dur: 2, notes: ['E5'] }, { step: 2, dur: 1, notes: ['D5'] }, { step: 3, dur: 1, notes: ['E5'] }, { step: 5, dur: 2, notes: ['F#5'] }, { step: 7, dur: 5, notes: ['F#5'] }, { step: 12, dur: 1, notes: ['A4'] }, { step: 13, dur: 1, notes: ['D5'] }, { step: 14, dur: 1, notes: ['E5'] }, { step: 15, dur: 1, notes: ['F#5'] }],
-    [{ step: 0, dur: 2, notes: ['E5'] }, { step: 2, dur: 1, notes: ['D5'] }, { step: 3, dur: 5, notes: ['D5'] }, { step: 12, dur: 1, notes: ['A4'] }, { step: 13, dur: 1, notes: ['D5'] }, { step: 14, dur: 1, notes: ['E5'] }, { step: 15, dur: 1, notes: ['F#5'] }],
-    [{ step: 0, dur: 2, notes: ['E5'] }, { step: 2, dur: 1, notes: ['D5'] }, { step: 3, dur: 1, notes: ['E5'] }, { step: 5, dur: 2, notes: ['A5'] }, { step: 7, dur: 3, notes: ['F#5'] }, { step: 12, dur: 2, notes: ['F#4', 'F#5'] }, { step: 14, dur: 2, notes: ['G4', 'G5'] }],
-    [{ step: 0, dur: 2, notes: ['A4', 'C#5', 'E5', 'A5'] }, { step: 2, dur: 1, notes: ['A4', 'C#5', 'E5', 'A5'] }, { step: 3, dur: 3, notes: ['A4', 'C#5', 'E5', 'A5'] }, { step: 6, dur: 2, notes: ['A4', 'C#5', 'E5', 'A5'] }, { step: 8, dur: 2, notes: ['B4', 'A5'] }, { step: 10, dur: 1, notes: ['B4', 'F#5'] }, { step: 11, dur: 3, notes: ['B4', 'D5'] }, { step: 14, dur: 1, notes: ['B4', 'F#5'] }, { step: 15, dur: 1, notes: ['G5'] }],
+  function startMusic() {
+    initAudio();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (isPlaying) return;
+    isPlaying = true;
+    sessionId++;
+    onlineGraph.sessionGain.gain.cancelScheduledValues(audioCtx.currentTime);
+    onlineGraph.sessionGain.gain.setValueAtTime(1, audioCtx.currentTime);
+    currentBar = 0;
+    nextBarTime = audioCtx.currentTime + 0.08;
+    scheduler(sessionId);
+    document.getElementById('playBtn').textContent = '■ Остановить';
+  }
+
+  function stopMusic() {
+    if (!isPlaying) return;
+    isPlaying = false;
+    sessionId++;
+    if (timerId) clearTimeout(timerId);
+    if (audioCtx && onlineGraph) {
+      onlineGraph.sessionGain.gain.cancelScheduledValues(audioCtx.currentTime);
+      onlineGraph.sessionGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.025);
+    }
+    document.getElementById('playBtn').textContent = '▶ Играть';
+  }
+
+  // ================= РУЧНОЙ РЕНДЕР WAV (без Web Audio) =================
+  const SR = 44100;
+  const LUT_SIZE = 4096;
+  const LUT_MASK = LUT_SIZE - 1;
+  const sinLUT = new Float32Array(LUT_SIZE);
+  for (let i = 0; i < LUT_SIZE; i++) sinLUT[i] = Math.sin((i / LUT_SIZE) * Math.PI * 2);
+
+  // Добавляет тон в моно-буфер. isBass: синус+гармоники; RH: ярче, несколько гармоник.
+  function addTone(buf, f, startTime, dur, vol, isBass) {
+    if (!f) return;
+    const start = Math.round(startTime * SR);
+    const durSamples = Math.round(dur * SR);
+    const len = Math.min(buf.length - start, durSamples);
+    if (len <= 0) return;
+
+    const inc = f / SR;
+    const attack = isBass ? 0.010 : 0.008;
+    const release = isBass ? 0.030 : 0.024;
+    const attackS = attack * SR;
+    const releaseS = release * SR;
+
+    const a1 = 0.75;
+    const a2 = isBass ? 0.20 : 0.17;
+    const a3 = isBass ? 0.06 : 0.09;
+    const a4 = isBass ? 0 : 0.05;
+    const a5 = isBass ? 0 : 0.03;
+    const a6 = isBass ? 0 : 0.015;
+
+    let p1 = 0, p2 = 0, p3 = 0, p4 = 0, p5 = 0, p6 = 0;
+    const i1 = inc, i2 = inc * 2, i3 = inc * 3, i4 = inc * 4, i5 = inc * 5, i6 = inc * 6;
+
+    for (let i = 0; i < len; i++) {
+      let env = 1;
+      if (i < attackS) env = i / attackS;
+      else if (i > durSamples - releaseS) {
+        env = (durSamples - i) / releaseS;
+        if (env < 0) env = 0;
+      }
+
+      p1 += i1; if (p1 >= 1) p1 -= 1;
+      p2 += i2; if (p2 >= 1) p2 -= 1;
+      p3 += i3; if (p3 >= 1) p3 -= 1;
+
+      let s = sinLUT[(p1 * LUT_SIZE) & LUT_MASK] * a1
+            + sinLUT[(p2 * LUT_SIZE) & LUT_MASK] * a2
+            + sinLUT[(p3 * LUT_SIZE) & LUT_MASK] * a3;
+
+      if (!isBass) {
+        p4 += i4; if (p4 >= 1) p4 -= 1;
+        p5 += i5; if (p5 >= 1) p5 -= 1;
+        p6 += i6; if (p6 >= 1) p6 -= 1;
+        s += sinLUT[(p4 * LUT_SIZE) & LUT_MASK] * a4
+           + sinLUT[(p5 * LUT_SIZE) & LUT_MASK] * a5
+           + sinLUT[(p6 * LUT_SIZE) & LUT_MASK] * a6;
+      }
+
+      buf[start + i] += s * vol * env;
+    }
+  }
+
+  function softLimit(x) {
+    const a = Math.abs(x);
+    if (a <= 0.72) return x;
+    const s = x < 0 ? -1 : 1;
+    return s * (0.72 + 0.20 * Math.tanh((a - 0.72) / 0.20));
+  }
+
+  function renderWavBlob() {
+    const totalDur = 19 * BAR_DUR + 0.6;
+    const N = Math.ceil(totalDur * SR);
+    const bassBuf = new Float32Array(N);
+    const rhBuf = new Float32Array(N);
+
+    for (let bar = 0; bar < 19; bar++) {
+      const t0 = bar * BAR_DUR + 0.04;
+      const lh = LH_BARS[bar];
+      if (bar === 18) {
+        for (let i = 0; i < 4; i++) {
+          addTone(bassBuf, freq(lh[i]), t0 + i * 2 * STEP_DUR, 2 * STEP_DUR, BASS_VOL, true);
+        }
+        addTone(bassBuf, freq('A3'), t0 + 8 * STEP_DUR, 8 * STEP_DUR, BASS_VOL * 0.95, true);
+      } else {
+        for (let i = 0; i < 8; i++) {
+          addTone(bassBuf, freq(lh[i]), t0 + i * 2 * STEP_DUR, 2 * STEP_DUR, BASS_VOL, true);
+        }
+      }
+
+      const rh = RH_BARS[bar];
+      for (const ev of rh) {
+        const start = t0 + ev.step * STEP_DUR;
+        if (ev.triplet && ev.notes.length === 3) {
+          const sub = (2 * STEP_DUR) / 3;
+          ev.notes.forEach((n, idx) => {
+            addTone(rhBuf, freq(n), start + idx * sub, sub * 0.92, RH_VOL, false);
+          });
+        } else if (ev.notes.length > 1) {
+          ev.notes.forEach((n, idx) => {
+            const strum = idx * 0.004;
+            addTone(rhBuf, freq(n), start + strum, Math.max(0.06, ev.dur * STEP_DUR - strum), RH_VOL, false);
+          });
+        } else {
+          addTone(rhBuf, freq(ev.notes[0]), start, ev.dur * STEP_DUR, RH_VOL, false);
+        }
+      }
+    }
+
+    // Заголовок WAV (PCM 16-bit stereo 44100)
+    const dataLen = N * 4;
+    const ab = new ArrayBuffer(44 + dataLen);
+    const dv = new DataView(ab);
+    const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(off + i, s.charCodeAt(i)); };
+    writeStr(0, 'RIFF');
+    dv.setUint32(4, 36 + dataLen, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    dv.setUint32(16, 16, true);
+    dv.setUint16(20, 1, true);
+    dv.setUint16(22, 2, true);
+    dv.setUint32(24, SR, true);
+    dv.setUint32(28, SR * 4, true);
+    dv.setUint16(32, 4, true);
+    dv.setUint16(34, 16, true);
+    writeStr(36, 'data');
+    dv.setUint32(40, dataLen, true);
+
+    const pcm = new Int16Array(ab, 44);
+
+    // Эхо на правую руку + микширование в стерео
+    const D = Math.round(0.27 * SR);
+    const ring = new Float32Array(D);
+    let w = 0;
+    let lp = 0;
+    const feedback = 0.16;
+    const lpAlpha = 1 - Math.exp(-2 * Math.PI * 2200 / SR);
+    const wet = 0.09;
+
+    for (let i = 0; i < N; i++) {
+      let echoOut = 0;
+      if (i >= D) {
+        const prevEcho = ring[w];
+        const src = rhBuf[i - D] + feedback * prevEcho;
+        lp += lpAlpha * (src - lp);
+        echoOut = lp;
+      }
+      ring[w] = echoOut;
+      w++;
+      if (w >= D) w = 0;
+
+      const dry = bassBuf[i] + rhBuf[i];
+      let L = dry + echoOut * wet * 0.92;
+      let R = dry + echoOut * wet;
+      L = softLimit(L);
+      R = softLimit(R);
+
+      let li = (L * 32767) | 0;
+      let ri = (R * 32767) | 0;
+      if (li > 32767) li = 32767; else if (li < -32768) li = -32768;
+      if (ri > 32767) ri = 32767; else if (ri < -32768) ri = -32768;
+
+      pcm[i * 2] = li;
+      pcm[i * 2 + 1] = ri;
+    }
+
+    return new Blob([ab], { type: 'audio/wav' });
+  }
+
+  // ================= КНОПКИ =================
+  const playBtn = document.getElementById('playBtn');
+  const downloadBtn = document.getElementById('downloadBtn');
+
+  playBtn.addEventListener('click', () => {
+    if (isPlaying) stopMusic();
+    else startMusic();
+  });
+
+  downloadBtn.addEventListener('click', () => {
+    if (downloadBtn.disabled) return;
+    playBtn.disabled = true;
+    downloadBtn.disabled = true;
+    downloadBtn.textContent = '⏳ Готовим...';
+
+    // Даём браузеру перерисовать надпись и запускаем синхронный рендер
+    setTimeout(() => {
+      try {
+        const blob = renderWavBlob();
+        const url = URL.createObjectURL ['B4', 'F#5'] }, { step: 15, dur: 1, notes: ['G5'] }],
     [{ step: 0, dur: 2, notes: ['A4', 'C#5', 'E5', 'A5'] }, { step: 2, dur: 1, notes: ['A4', 'C#5', 'E5', 'A5'] }, { step: 3, dur: 3, notes: ['A4', 'C#5', 'E5', 'A5'] }, { step: 6, dur: 2, notes: ['A4', 'C#5', 'E5', 'A5'] }, { step: 8, dur: 2, notes: ['A4', 'A5'] }, { step: 10, dur: 1, notes: ['A4', 'F#5'] }, { step: 11, dur: 3, notes: ['A4', 'D5'] }, { step: 14, dur: 1, notes: ['A4', 'D5'] }, { step: 15, dur: 1, notes: ['E5'] }],
     [{ step: 0, dur: 2, notes: ['G#4', 'D5', 'F#5'] }, { step: 2, dur: 1, notes: ['G#4', 'D5', 'F#5'] }, { step: 3, dur: 3, notes: ['G#4', 'D5', 'F#5'] }, { step: 6, dur: 2, notes: ['G#4', 'D5', 'F#5'] }, { step: 8, dur: 2, notes: ['B4', 'D5', 'F#5'] }, { step: 10, dur: 2, notes: ['B5'] }, { step: 12, dur: 2, notes: ['E5', 'F#5', 'E5'], triplet: true }, { step: 14, dur: 2, notes: ['D5'] }],
     [{ step: 0, dur: 4, notes: ['A4', 'E5'] }, { step: 4, dur: 2, notes: ['G4', 'B4', 'E5'] }, { step: 6, dur: 1, notes: ['G4', 'B4', 'E5'] }, { step: 7, dur: 1, notes: ['G4', 'B4', 'E5'] }, { step: 8, dur: 2, notes: ['G4', 'B4', 'E5'] }, { step: 10, dur: 2, notes: ['C#5'] }, { step: 12, dur: 1, notes: ['A4'] }, { step: 13, dur: 1, notes: ['D5'] }, { step: 14, dur: 1, notes: ['E5'] }, { step: 15, dur: 1, notes: ['F#5'] }]
