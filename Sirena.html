@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Генератор</title>
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background-color: #121212;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    button {
+      padding: 22px 48px;
+      font-size: 22px;
+      font-weight: 600;
+      color: #ffffff;
+      background-color: #2563eb;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: background-color 0.2s, transform 0.1s;
+    }
+    button:active {
+      transform: scale(0.97);
+    }
+    button.active {
+      background-color: #dc2626;
+    }
+  </style>
+</head>
+<body>
+
+  <button id="toggleBtn">Включить</button>
+
+  <script>
+    const allFreqs = "428,571,856,1141,1284,1712".split(",").map(Number);
+    const lowFreqs = "250,333,500,667,750,1000".split(",").map(Number);
+    const allWeights = "1.0,0.85,0.58,0.42,0.34,0.24".split(",").map(Number);
+
+    // Быстрый подъём за 2.5 с: первая группа 0.0 -> 1.7 с, вторая 0.8 -> 2.5 с
+    const riseStartOffsets = "0.8,0.0,0.8,0.0,0.8,0.8".split(",").map(Number);
+    const riseEndOffsets   = "2.5,1.7,2.5,1.7,2.5,2.5".split(",").map(Number);
+
+    // Спуск за 5.5 с: первая группа начинает сразу, вторая подключается через 1.5 с
+    const dropStartOffsets = "1.5,0.0,1.5,0.0,1.5,1.5".split(",").map(Number);
+
+    let audioCtx = null;
+    let oscNodes = new Array();
+    let gainNodes = new Array();
+    let isRunning = false;
+    let schedulerTimer = null;
+
+    const btn = document.getElementById('toggleBtn');
+
+    const RISE_DUR = 2.5;
+    const HOLD_DUR = 6.0;
+    const DROP_DUR = 5.5;
+    const CYCLE_DUR = RISE_DUR + HOLD_DUR + DROP_DUR; // 14.0 с
+
+    function scheduleCycle(startTime) {
+      if (!isRunning || !audioCtx) return;
+
+      const plateauStart = startTime + RISE_DUR;
+      const dropBaseStart = plateauStart + HOLD_DUR;
+      const cycleEnd = startTime + CYCLE_DUR;
+
+      allFreqs.forEach((freq, idx) => {
+        const osc = oscNodes.at(idx);
+        const gain = gainNodes.at(idx);
+        const lowFreq = lowFreqs.at(idx);
+
+        const rStart = startTime + riseStartOffsets.at(idx);
+        const rEnd   = startTime + riseEndOffsets.at(idx);
+        const dStart = dropBaseStart + dropStartOffsets.at(idx);
+
+        osc.frequency.setValueAtTime(lowFreq, startTime);
+        osc.frequency.setValueAtTime(lowFreq, rStart);
+        osc.frequency.exponentialRampToValueAtTime(freq, rEnd);
+        osc.frequency.setValueAtTime(freq, dStart);
+        osc.frequency.exponentialRampToValueAtTime(lowFreq, cycleEnd);
+
+        const peakVol = allWeights.at(idx) * 0.25;
+        const lowVol = peakVol * 0.85;
+
+        gain.gain.setValueAtTime(lowVol, startTime);
+        gain.gain.setValueAtTime(lowVol, rStart);
+        gain.gain.linearRampToValueAtTime(peakVol, rEnd);
+        gain.gain.setValueAtTime(peakVol, dStart);
+        gain.gain.linearRampToValueAtTime(lowVol, cycleEnd);
+      });
+
+      const nextCycleTime = cycleEnd;
+      const scheduleLeadMs = Math.max(50, (nextCycleTime - audioCtx.currentTime - 0.15) * 1000);
+      schedulerTimer = setTimeout(() => {
+        scheduleCycle(nextCycleTime);
+      }, scheduleLeadMs);
+    }
+
+    async function startAudio() {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContextClass();
+      if (audioCtx.state === 'suspended') {
+        await audioCtx.resume();
+      }
+
+      const masterGain = audioCtx.createGain();
+      masterGain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      masterGain.gain.linearRampToValueAtTime(1.0, audioCtx.currentTime + 0.05);
+      masterGain.connect(audioCtx.destination);
+
+      oscNodes = new Array();
+      gainNodes = new Array();
+
+      const now = audioCtx.currentTime + 0.05;
+
+      allFreqs.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const chGain = audioCtx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(lowFreqs.at(idx), now);
+        chGain.gain.setValueAtTime(allWeights.at(idx) * 0.25 * 0.85, now);
+
+        osc.connect(chGain);
+        chGain.connect(masterGain);
+        osc.start(now);
+
+        oscNodes.push(osc);
+        gainNodes.push(chGain);
+      });
+
+      isRunning = true;
+      btn.textContent = 'Выключить';
+      btn.classList.add('active');
+
+      scheduleCycle(now);
+    }
+
+    async function stopAudio() {
+      isRunning = false;
+      clearTimeout(schedulerTimer);
+
+      oscNodes.forEach(osc => {
+        try { osc.stop(); osc.disconnect(); } catch (e) {}
+      });
+      oscNodes = new Array();
+      gainNodes = new Array();
+
+      if (audioCtx) {
+        await audioCtx.close();
+        audioCtx = null;
+      }
+
+      btn.textContent = 'Включить';
+      btn.classList.remove('active');
+    }
+
+    btn.addEventListener('click', async () => {
+      if (!isRunning) {
+        await startAudio();
+      } else {
+        await stopAudio();
+      }
+    });
+  </script>
+
+</body>
+</html>
