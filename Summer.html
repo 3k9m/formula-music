@@ -12,11 +12,7 @@
     font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     user-select: none; -webkit-user-select: none;
   }
-  .ui {
-    height: 100%;
-    display: flex; align-items: center; justify-content: center;
-    padding: 20px;
-  }
+  .ui { height: 100%; display: flex; align-items: center; justify-content: center; padding: 20px; }
   .card {
     background: rgba(14, 16, 24, 0.88);
     border: 1px solid rgba(255, 255, 255, 0.12);
@@ -24,29 +20,13 @@
     padding: 36px 26px 30px;
     width: min(92vw, 360px);
     display: flex; flex-direction: column;
-    align-items: center;
-    gap: 22px;
+    align-items: center; gap: 22px;
     box-shadow: 0 24px 70px rgba(0, 0, 0, 0.8);
   }
-  .title-block {
-    display: flex; flex-direction: column;
-    align-items: center; gap: 10px;
-    text-align: center; width: 100%;
-  }
-  h1 {
-    margin: 0; font-weight: 300; font-size: 1.25rem;
-    letter-spacing: 0.32em; text-transform: uppercase;
-    color: #fff; line-height: 1.2;
-  }
-  .subtitle {
-    margin: 0; font-size: 0.78rem; letter-spacing: 0.18em;
-    text-transform: uppercase; color: rgba(255, 255, 255, 0.5);
-    line-height: 1.4;
-  }
-  .buttons {
-    display: flex; flex-direction: column;
-    gap: 12px; width: 100%; align-items: center;
-  }
+  .title-block { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; width: 100%; }
+  h1 { margin: 0; font-weight: 300; font-size: 1.25rem; letter-spacing: 0.32em; text-transform: uppercase; color: #fff; line-height: 1.2; }
+  .subtitle { margin: 0; font-size: 0.78rem; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(255, 255, 255, 0.5); line-height: 1.4; }
+  .buttons { display: flex; flex-direction: column; gap: 12px; width: 100%; align-items: center; }
   button {
     background: rgba(255, 255, 255, 0.08);
     border: 1px solid rgba(255, 255, 255, 0.28);
@@ -57,10 +37,7 @@
     transition: background 0.25s, border-color 0.25s, transform 0.1s;
     width: 100%; max-width: 240px;
   }
-  button:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.16);
-    border-color: rgba(255, 255, 255, 0.5);
-  }
+  button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.5); }
   button:active:not(:disabled) { transform: scale(0.97); }
   button:disabled { opacity: 0.5; cursor: default; }
 </style>
@@ -130,10 +107,7 @@
     limiter.connect(masterGain);
     masterGain.connect(ctx.destination);
 
-    return {
-      ctx, masterGain, limiter, sessionGain,
-      dryGain, delaySend, delayNode, delayFilter, delayFeedback, wetGain
-    };
+    return { ctx, masterGain, limiter, sessionGain, dryGain, delaySend, delayNode, delayFilter, delayFeedback, wetGain };
   }
 
   // ================= ЧАСТОТЫ =================
@@ -146,11 +120,9 @@
   }
 
   // ================= ИНСТРУМЕНТЫ =================
-  // Бас: синус + лёгкие гармоники, только dry
   function playBass(graph, f, t, durSec, vol) {
     if (!f) return;
     const ctx = graph.ctx;
-
     const attack = Math.min(0.012, durSec * 0.25);
     const release = Math.min(0.05, Math.max(0.015, durSec * 0.15));
     const sustainEnd = Math.max(t + attack + 0.005, t + durSec - release);
@@ -159,22 +131,12 @@
     const o1 = ctx.createOscillator();
     const o2 = ctx.createOscillator();
     const o3 = ctx.createOscillator();
-    const g1 = ctx.createGain();
-    const g2 = ctx.createGain();
-    const g3 = ctx.createGain();
+    const g1 = ctx.createGain(); const g2 = ctx.createGain(); const g3 = ctx.createGain();
     const env = ctx.createGain();
 
-    o1.type = 'sine';
-    o1.frequency.value = f;
-    g1.gain.value = 1.0;
-
-    o2.type = 'sine';
-    o2.frequency.value = f * 2;
-    g2.gain.value = 0.15;
-
-    o3.type = 'sine';
-    o3.frequency.value = f * 3;
-    g3.gain.value = 0.05;
+    o1.type = 'sine'; o1.frequency.value = f; g1.gain.value = 1.0;
+    o2.type = 'sine'; o2.frequency.value = f * 2; g2.gain.value = 0.15;
+    o3.type = 'sine'; o3.frequency.value = f * 3; g3.gain.value = 0.05;
 
     env.gain.setValueAtTime(0, t);
     env.gain.linearRampToValueAtTime(vol, t + attack);
@@ -184,38 +146,26 @@
     o1.connect(g1); g1.connect(env);
     o2.connect(g2); g2.connect(env);
     o3.connect(g3); g3.connect(env);
-
     env.connect(graph.dryGain);
 
     o1.start(t); o2.start(t); o3.start(t);
     o1.stop(end + 0.02); o2.stop(end + 0.02); o3.stop(end + 0.02);
   }
 
-  // Правая рука: постоянная громкость без «фортепианного» затухания
   function playRHNote(graph, f, t, durSec, vol) {
     if (!f) return;
     const ctx = graph.ctx;
-
     const attack = Math.min(0.008, durSec * 0.2);
     const release = Math.min(0.035, Math.max(0.012, durSec * 0.12));
     const sustainEnd = Math.max(t + attack + 0.005, t + durSec - release);
     const end = t + durSec;
 
     const o1 = ctx.createOscillator();
-    o1.type = 'triangle';
-    o1.frequency.value = f;
-
+    o1.type = 'triangle'; o1.frequency.value = f;
     const o2 = ctx.createOscillator();
-    o2.type = 'sine';
-    o2.frequency.value = f * 2;
-    const g2 = ctx.createGain();
-    g2.gain.value = 0.14;
-
+    o2.type = 'sine'; o2.frequency.value = f * 2; const g2 = ctx.createGain(); g2.gain.value = 0.14;
     const o3 = ctx.createOscillator();
-    o3.type = 'sawtooth';
-    o3.frequency.value = f * 1.001;
-    const g3 = ctx.createGain();
-    g3.gain.value = 0.045;
+    o3.type = 'sawtooth'; o3.frequency.value = f * 1.001; const g3 = ctx.createGain(); g3.gain.value = 0.045;
 
     const flt = ctx.createBiquadFilter();
     flt.type = 'lowpass';
@@ -231,11 +181,8 @@
     env.gain.setValueAtTime(vol, sustainEnd);
     env.gain.linearRampToValueAtTime(0, end);
 
-    o1.connect(flt);
-    o3.connect(g3); g3.connect(flt);
-    flt.connect(env);
+    o1.connect(flt); o3.connect(g3); g3.connect(flt); flt.connect(env);
     o2.connect(g2); g2.connect(env);
-
     env.connect(graph.dryGain);
     env.connect(graph.delaySend);
 
@@ -243,7 +190,6 @@
     o1.stop(end + 0.02); o2.stop(end + 0.02); o3.stop(end + 0.02);
   }
 
-  // Аккорд: каждая нота с той же громкостью, что и одиночная
   function playChord(graph, notes, t, durSec, vol) {
     notes.forEach((note, idx) => {
       const strum = idx * 0.004;
@@ -283,99 +229,18 @@
     [{ step: 0, dur: 4, notes: ['D5'] }],
     [],
     [],
-    [
-      { step: 12, dur: 1, notes: ['A4'] },
-      { step: 13, dur: 1, notes: ['D5'] },
-      { step: 14, dur: 1, notes: ['E5'] },
-      { step: 15, dur: 1, notes: ['F#5'] }
-    ],
-    [
-      { step: 0, dur: 2, notes: ['E5'] },
-      { step: 2, dur: 1, notes: ['D5'] },
-      { step: 3, dur: 9, notes: ['D5'] },
-      { step: 12, dur: 1, notes: ['A4'] },
-      { step: 13, dur: 1, notes: ['D5'] },
-      { step: 14, dur: 1, notes: ['E5'] },
-      { step: 15, dur: 1, notes: ['F#5'] }
-    ],
-    [
-      { step: 0, dur: 2, notes: ['E5'] },
-      { step: 2, dur: 1, notes: ['D5'] },
-      { step: 3, dur: 1, notes: ['E5'] },
-      { step: 5, dur: 2, notes: ['F#5'] },
-      { step: 7, dur: 5, notes: ['F#5'] },
-      { step: 12, dur: 1, notes: ['A4'] },
-      { step: 13, dur: 1, notes: ['D5'] },
-      { step: 14, dur: 1, notes: ['E5'] },
-      { step: 15, dur: 1, notes: ['F#5'] }
-    ],
-    [
-      { step: 0, dur: 2, notes: ['E5'] },
-      { step: 2, dur: 1, notes: ['D5'] },
-      { step: 3, dur: 5, notes: ['D5'] },
-      { step: 12, dur: 1, notes: ['A4'] },
-      { step: 13, dur: 1, notes: ['D5'] },
-      { step: 14, dur: 1, notes: ['E5'] },
-      { step: 15, dur: 1, notes: ['F#5'] }
-    ],
-    [
-      { step: 0, dur: 2, notes: ['E5'] },
-      { step: 2, dur: 1, notes: ['D5'] },
-      { step: 3, dur: 1, notes: ['E5'] },
-      { step: 5, dur: 2, notes: ['A5'] },
-      { step: 7, dur: 3, notes: ['F#5'] },
-      { step: 12, dur: 2, notes: ['F#4', 'F#5'] },
-      { step: 14, dur: 2, notes: ['G4', 'G5'] }
-    ],
-    [
-      { step: 0, dur: 2, notes: ['A4', 'C#5', 'E5', 'A5'] },
-      { step: 2, dur: 1, notes: ['A4', 'C#5', 'E5', 'A5'] },
-      { step: 3, dur: 3, notes: ['A4', 'C#5', 'E5', 'A5'] },
-      { step: 6, dur: 2, notes: ['A4', 'C#5', 'E5', 'A5'] },
-      { step: 8, dur: 2, notes: ['B4', 'A5'] },
-      { step: 10, dur: 1, notes: ['B4', 'F#5'] },
-      { step: 11, dur: 3, notes: ['B4', 'D5'] },
-      { step: 14, dur: 1, notes: ['B4', 'F#5'] },
-      { step: 15, dur: 1, notes: ['G5'] }
-    ],
-    [
-      { step: 0, dur: 2, notes: ['A4', 'C#5', 'E5', 'A5'] },
-      { step: 2, dur: 1, notes: ['A4', 'C#5', 'E5', 'A5'] },
-      { step: 3, dur: 3, notes: ['A4', 'C#5', 'E5', 'A5'] },
-      { step: 6, dur: 2, notes: ['A4', 'C#5', 'E5', 'A5'] },
-      { step: 8, dur: 2, notes: ['A4', 'A5'] },
-      { step: 10, dur: 1, notes: ['A4', 'F#5'] },
-      { step: 11, dur: 3, notes: ['A4', 'D5'] },
-      { step: 14, dur: 1, notes: ['A4', 'D5'] },
-      { step: 15, dur: 1, notes: ['E5'] }
-    ],
-    [
-      { step: 0, dur: 2, notes: ['G#4', 'D5', 'F#5'] },
-      { step: 2, dur: 1, notes: ['G#4', 'D5', 'F#5'] },
-      { step: 3, dur: 3, notes: ['G#4', 'D5', 'F#5'] },
-      { step: 6, dur: 2, notes: ['G#4', 'D5', 'F#5'] },
-      { step: 8, dur: 2, notes: ['B4', 'D5', 'F#5'] },
-      { step: 10, dur: 2, notes: ['B5'] },
-      { step: 12, dur: 2, notes: ['E5', 'F#5', 'E5'], triplet: true },
-      { step: 14, dur: 2, notes: ['D5'] }
-    ],
-    [
-      { step: 0, dur: 4, notes: ['A4', 'E5'] },
-      { step: 4, dur: 2, notes: ['G4', 'B4', 'E5'] },
-      { step: 6, dur: 1, notes: ['G4', 'B4', 'E5'] },
-      { step: 7, dur: 1, notes: ['G4', 'B4', 'E5'] },
-      { step: 8, dur: 2, notes: ['G4', 'B4', 'E5'] },
-      { step: 10, dur: 2, notes: ['C#5'] },
-      { step: 12, dur: 1, notes: ['A4'] },
-      { step: 13, dur: 1, notes: ['D5'] },
-      { step: 14, dur: 1, notes: ['E5'] },
-      { step: 15, dur: 1, notes: ['F#5'] }
-    ]
+    [{ step: 12, dur: 1, notes: ['A4'] }, { step: 13, dur: 1, notes: ['D5'] }, { step: 14, dur: 1, notes: ['E5'] }, { step: 15, dur: 1, notes: ['F#5'] }],
+    [{ step: 0, dur: 2, notes: ['E5'] }, { step: 2, dur: 1, notes: ['D5'] }, { step: 3, dur: 9, notes: ['D5'] }, { step: 12, dur: 1, notes: ['A4'] }, { step: 13, dur: 1, notes: ['D5'] }, { step: 14, dur: 1, notes: ['E5'] }, { step: 15, dur: 1, notes: ['F#5'] }],
+    [{ step: 0, dur: 2, notes: ['E5'] }, { step: 2, dur: 1, notes: ['D5'] }, { step: 3, dur: 1, notes: ['E5'] }, { step: 5, dur: 2, notes: ['F#5'] }, { step: 7, dur: 5, notes: ['F#5'] }, { step: 12, dur: 1, notes: ['A4'] }, { step: 13, dur: 1, notes: ['D5'] }, { step: 14, dur: 1, notes: ['E5'] }, { step: 15, dur: 1, notes: ['F#5'] }],
+    [{ step: 0, dur: 2, notes: ['E5'] }, { step: 2, dur: 1, notes: ['D5'] }, { step: 3, dur: 5, notes: ['D5'] }, { step: 12, dur: 1, notes: ['A4'] }, { step: 13, dur: 1, notes: ['D5'] }, { step: 14, dur: 1, notes: ['E5'] }, { step: 15, dur: 1, notes: ['F#5'] }],
+    [{ step: 0, dur: 2, notes: ['E5'] }, { step: 2, dur: 1, notes: ['D5'] }, { step: 3, dur: 1, notes: ['E5'] }, { step: 5, dur: 2, notes: ['A5'] }, { step: 7, dur: 3, notes: ['F#5'] }, { step: 12, dur: 2, notes: ['F#4', 'F#5'] }, { step: 14, dur: 2, notes: ['G4', 'G5'] }],
+    [{ step: 0, dur: 2, notes: ['A4', 'C#5', 'E5', 'A5'] }, { step: 2, dur: 1, notes: ['A4', 'C#5', 'E5', 'A5'] }, { step: 3, dur: 3, notes: ['A4', 'C#5', 'E5', 'A5'] }, { step: 6, dur: 2, notes: ['A4', 'C#5', 'E5', 'A5'] }, { step: 8, dur: 2, notes: ['B4', 'A5'] }, { step: 10, dur: 1, notes: ['B4', 'F#5'] }, { step: 11, dur: 3, notes: ['B4', 'D5'] }, { step: 14, dur: 1, notes: ['B4', 'F#5'] }, { step: 15, dur: 1, notes: ['G5'] }],
+    [{ step: 0, dur: 2, notes: ['A4', 'C#5', 'E5', 'A5'] }, { step: 2, dur: 1, notes: ['A4', 'C#5', 'E5', 'A5'] }, { step: 3, dur: 3, notes: ['A4', 'C#5', 'E5', 'A5'] }, { step: 6, dur: 2, notes: ['A4', 'C#5', 'E5', 'A5'] }, { step: 8, dur: 2, notes: ['A4', 'A5'] }, { step: 10, dur: 1, notes: ['A4', 'F#5'] }, { step: 11, dur: 3, notes: ['A4', 'D5'] }, { step: 14, dur: 1, notes: ['A4', 'D5'] }, { step: 15, dur: 1, notes: ['E5'] }],
+    [{ step: 0, dur: 2, notes: ['G#4', 'D5', 'F#5'] }, { step: 2, dur: 1, notes: ['G#4', 'D5', 'F#5'] }, { step: 3, dur: 3, notes: ['G#4', 'D5', 'F#5'] }, { step: 6, dur: 2, notes: ['G#4', 'D5', 'F#5'] }, { step: 8, dur: 2, notes: ['B4', 'D5', 'F#5'] }, { step: 10, dur: 2, notes: ['B5'] }, { step: 12, dur: 2, notes: ['E5', 'F#5', 'E5'], triplet: true }, { step: 14, dur: 2, notes: ['D5'] }],
+    [{ step: 0, dur: 4, notes: ['A4', 'E5'] }, { step: 4, dur: 2, notes: ['G4', 'B4', 'E5'] }, { step: 6, dur: 1, notes: ['G4', 'B4', 'E5'] }, { step: 7, dur: 1, notes: ['G4', 'B4', 'E5'] }, { step: 8, dur: 2, notes: ['G4', 'B4', 'E5'] }, { step: 10, dur: 2, notes: ['C#5'] }, { step: 12, dur: 1, notes: ['A4'] }, { step: 13, dur: 1, notes: ['D5'] }, { step: 14, dur: 1, notes: ['E5'] }, { step: 15, dur: 1, notes: ['F#5'] }]
   ];
 
-  for (let i = 4; i <= 9; i++) {
-    RH_BARS.push(RH_BARS[i]);
-  }
+  for (let i = 4; i <= 9; i++) RH_BARS.push(RH_BARS[i]);
 
   RH_BARS.push([
     { step: 0, dur: 2, notes: ['G#4', 'D5', 'F#5'] },
@@ -388,33 +253,25 @@
     { step: 15, dur: 1, notes: ['B4'] }
   ]);
 
-  // ================= ПЛАНИРОВАНИЕ ТАКТА =================
+  // ================= ПЛАНИРОВАНИЕ =================
   const BASS_VOL = 0.34;
   const RH_VOL = 0.27;
 
   function scheduleBar(graph, barIdx, t0) {
     const lh = LH_BARS[barIdx];
-
     if (barIdx === 18) {
-      for (let i = 0; i < 4; i++) {
-        playBass(graph, freq(lh[i]), t0 + i * 2 * STEP_DUR, 2 * STEP_DUR, BASS_VOL);
-      }
+      for (let i = 0; i < 4; i++) playBass(graph, freq(lh[i]), t0 + i * 2 * STEP_DUR, 2 * STEP_DUR, BASS_VOL);
       playBass(graph, freq('A3'), t0 + 8 * STEP_DUR, 8 * STEP_DUR, BASS_VOL * 0.95);
     } else {
-      for (let i = 0; i < 8; i++) {
-        playBass(graph, freq(lh[i]), t0 + i * 2 * STEP_DUR, 2 * STEP_DUR, BASS_VOL);
-      }
+      for (let i = 0; i < 8; i++) playBass(graph, freq(lh[i]), t0 + i * 2 * STEP_DUR, 2 * STEP_DUR, BASS_VOL);
     }
 
     const rh = RH_BARS[barIdx];
     for (const ev of rh) {
       const start = t0 + ev.step * STEP_DUR;
-
       if (ev.triplet && ev.notes.length === 3) {
         const sub = (2 * STEP_DUR) / 3;
-        ev.notes.forEach((n, idx) => {
-          playRHNote(graph, freq(n), start + idx * sub, sub * 0.92, RH_VOL);
-        });
+        ev.notes.forEach((n, idx) => playRHNote(graph, freq(n), start + idx * sub, sub * 0.92, RH_VOL));
       } else if (ev.notes.length > 1) {
         playChord(graph, ev.notes, start, ev.dur * STEP_DUR, RH_VOL);
       } else {
@@ -475,98 +332,110 @@
     document.getElementById('playBtn').textContent = '▶ Играть';
   }
 
-  // ================= ОФЛАЙН-РЕНДЕР + WAV =================
-  async function renderOffline() {
-    const sampleRate = 44100;
-    const totalDuration = BAR_DUR * 19 + 1.5;
-    const offCtx = new OfflineAudioContext(2, Math.ceil(sampleRate * totalDuration), sampleRate);
-    const graph = buildGraph(offCtx);
+  // ================= ПОТОКОВАЯ ЗАПИСЬ В РЕАЛЬНОМ ВРЕМЕНИ =================
+  async function recordAndDownload() {
+    initAudio();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
 
+    if (isPlaying) stopMusic();
+
+    // Проверяем поддержку MediaRecorder
+    if (!window.MediaRecorder) {
+      alert('Ваш браузер не поддерживает запись аудио (MediaRecorder).');
+      return;
+    }
+
+    const dest = audioCtx.createMediaStreamDestination();
+    const recGraph = buildGraph(audioCtx);
+    // Перенаправляем выход графа в поток записи (и в динамики тоже, чтобы слышать)
+    recGraph.limiter.disconnect();
+    recGraph.limiter.connect(audioCtx.destination);
+    recGraph.limiter.connect(dest);
+
+    const mimeCandidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
+    let mimeType = '';
+    for (const m of mimeCandidates) {
+      if (MediaRecorder.isTypeSupported(m)) { mimeType = m; break; }
+    }
+    if (!mimeType) {
+      alert('Браузер не поддерживает подходящий формат записи.');
+      return;
+    }
+
+    const recorder = new MediaRecorder(dest.stream, { mimeType });
+    const chunks = [];
+    recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+
+    const donePromise = new Promise(resolve => {
+      recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType }));
+    });
+
+    const downloadBtn = document.getElementById('downloadBtn');
+    const playBtn = document.getElementById('playBtn');
+    playBtn.disabled = true;
+    downloadBtn.disabled = true;
+
+    // Планируем все 19 тактов с запасом
+    const totalDur = BAR_DUR * 19 + 0.3;
+    let t0 = audioCtx.currentTime + 0.05;
     for (let i = 0; i < 19; i++) {
-      scheduleBar(graph, i, i * BAR_DUR + 0.05);
+      scheduleBar(recGraph, i, t0 + i * BAR_DUR);
     }
 
-    return await offCtx.startRendering();
-  }
+    recorder.start();
 
-  function audioBufferToWav(buffer) {
-    const numChannels = buffer.numberOfChannels;
-    const sampleRate = buffer.sampleRate;
-    const length = buffer.length * numChannels * 2 + 44;
-    const arrayBuffer = new ArrayBuffer(length);
-    const view = new DataView(arrayBuffer);
-    const channels = [];
-    for (let i = 0; i < numChannels; i++) channels.push(buffer.getChannelData(i));
-    let offset = 0;
+    // Обновляем таймер на кнопке
+    const startTs = Date.now();
+    const totalMs = totalDur * 1000;
+    const tick = () => {
+      const elapsed = Date.now() - startTs;
+      const left = Math.max(0, totalMs - elapsed);
+      const sec = Math.ceil(left / 1000);
+      downloadBtn.textContent = `⏳ Запись... ${sec}с`;
+      if (left > 0) requestAnimationFrame(tick);
+    };
+    tick();
 
-    function writeString(str) {
-      for (let i = 0; i < str.length; i++) view.setUint8(offset++, str.charCodeAt(i));
-    }
-    function writeUint32(v) { view.setUint32(offset, v, true); offset += 4; }
-    function writeUint16(v) { view.setUint16(offset, v, true); offset += 2; }
+    // Останавливаем запись после окончания последнего такта
+    await new Promise(r => setTimeout(r, totalMs));
+    recorder.stop();
 
-    writeString('RIFF');
-    writeUint32(length - 8);
-    writeString('WAVE');
-    writeString('fmt ');
-    writeUint32(16);
-    writeUint16(1);
-    writeUint16(numChannels);
-    writeUint32(sampleRate);
-    writeUint32(sampleRate * numChannels * 2);
-    writeUint16(numChannels * 2);
-    writeUint16(16);
-    writeString('data');
-    writeUint32(length - 44);
+    const blob = await donePromise;
 
-    let pos = 44;
-    const totalSamples = buffer.length;
-    for (let i = 0; i < totalSamples; i++) {
-      for (let ch = 0; ch < numChannels; ch++) {
-        let s = Math.max(-1, Math.min(1, channels[ch][i]));
-        s = s < 0 ? s * 0x8000 : s * 0x7FFF;
-        view.setInt16(pos, s, true);
-        pos += 2;
-      }
-    }
-    return new Blob([arrayBuffer], { type: 'audio/wav' });
+    // Освобождаем recGraph
+    recGraph.masterGain.disconnect();
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'Summer-Joe-Hisaishi.webm';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+    downloadBtn.textContent = '✓ Готово';
+    setTimeout(() => {
+      downloadBtn.textContent = '⬇ Скачать';
+      downloadBtn.disabled = false;
+      playBtn.disabled = false;
+    }, 2500);
   }
 
   // ================= КНОПКИ =================
-  const playBtn = document.getElementById('playBtn');
-  const downloadBtn = document.getElementById('downloadBtn');
-
-  playBtn.addEventListener('click', () => {
+  document.getElementById('playBtn').addEventListener('click', () => {
     if (isPlaying) stopMusic();
     else startMusic();
   });
 
-  downloadBtn.addEventListener('click', async () => {
-    if (downloadBtn.disabled) return;
-    downloadBtn.disabled = true;
-    downloadBtn.textContent = '⏳ Готовим...';
-
-    try {
-      const buffer = await renderOffline();
-      const blob = audioBufferToWav(buffer);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'Summer-Joe-Hisaishi.wav';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
-      downloadBtn.textContent = '✓ Готово';
-    } catch (e) {
-      console.error(e);
-      downloadBtn.textContent = '✕ Ошибка';
-    }
-
-    setTimeout(() => {
-      downloadBtn.textContent = '⬇ Скачать';
-      downloadBtn.disabled = false;
-    }, 2500);
+  document.getElementById('downloadBtn').addEventListener('click', () => {
+    recordAndDownload().catch(err => {
+      console.error(err);
+      alert('Ошибка при записи: ' + err.message);
+      document.getElementById('downloadBtn').textContent = '⬇ Скачать';
+      document.getElementById('downloadBtn').disabled = false;
+      document.getElementById('playBtn').disabled = false;
+    });
   });
 })();
 </script>
